@@ -604,7 +604,7 @@ class QueuedJobsTable extends Table {
 		$driverName = $this->getDriverName();
 
 		$query = $this->find();
-		$age = $query->expr()->add('IFNULL(TIMESTAMPDIFF(SECOND, "' . $nowStr . '", notbefore), 0)');
+		$age = $query->expr()->add("IFNULL(TIMESTAMPDIFF(SECOND, '" . $nowStr . "', notbefore), 0)");
 		switch ($driverName) {
 			case static::DRIVER_SQLSERVER:
 				$age = $query->expr()->add('ISNULL(DATEDIFF(SECOND, GETDATE(), notbefore), 0)');
@@ -617,7 +617,7 @@ class QueuedJobsTable extends Table {
 				break;
 			case static::DRIVER_SQLITE:
 				$age = $query->expr()
-					->add('IFNULL(CAST(strftime("%s", notbefore) as integer) - CAST(strftime("%s", "' . $nowStr . '") as integer), 0)');
+					->add("IFNULL(CAST(strftime('%s', notbefore) as integer) - CAST(strftime('%s', '" . $nowStr . "') as integer), 0)");
 
 				break;
 		}
@@ -729,7 +729,7 @@ class QueuedJobsTable extends Table {
 
 						break;
 					case static::DRIVER_SQLITE:
-						$tmp['strftime("%s", "now") >='] = $this->rateHistory[$tmp['job_task']] + $task['rate'];
+						$tmp["strftime('%s', 'now') >="] = $this->rateHistory[$tmp['job_task']] + $task['rate'];
 
 						break;
 				}
