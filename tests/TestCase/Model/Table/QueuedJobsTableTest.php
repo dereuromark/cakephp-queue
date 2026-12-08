@@ -324,6 +324,43 @@ class QueuedJobsTableTest extends TestCase {
 	}
 
 	/**
+	 * requestJob() must not use double-quoted string literals: with ANSI_QUOTES in the sql_mode
+	 * (e.g. the default on DigitalOcean managed MySQL) MySQL reads "..." as an identifier,
+	 * so the job query failed with "Unknown column '<now>' in 'field list'".
+	 *
+	 * @return void
+	 */
+	public function testRequestJobWithAnsiQuotes() {
+		$connection = $this->QueuedJobs->getConnection();
+		if (!$connection->getDriver() instanceof Mysql) {
+			$this->markTestSkipped('ANSI_QUOTES is a MySQL sql_mode.');
+		}
+
+		$sqlMode = $connection->execute('SELECT @@SESSION.sql_mode')->fetchColumn(0);
+		$connection->execute("SET SESSION sql_mode = CONCAT_WS(',', @@SESSION.sql_mode, 'ANSI_QUOTES')");
+		try {
+			$this->QueuedJobs->createJob('Foo', ['some' => 'data']);
+			$capabilities = [
+				'Foo' => [
+					'name' => 'Foo',
+					'timeout' => 100,
+					'retries' => 2,
+					'rate' => 1,
+					'costs' => 0,
+					'unique' => false,
+				],
+			];
+
+			$job = $this->QueuedJobs->requestJob($capabilities);
+
+			$this->assertNotNull($job);
+			$this->assertSame('Foo', $job->job_task);
+		} finally {
+			$connection->execute('SET SESSION sql_mode = ' . $connection->getDriver()->quote((string)$sqlMode));
+		}
+	}
+
+	/**
 	 * Test the basic create and fetch functions.
 	 *
 	 * @return void
